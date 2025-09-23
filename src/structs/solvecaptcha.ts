@@ -28,20 +28,6 @@ export interface paramsRecaptcha {
   version?: string;
 }
 
-export interface paramsHCaptcha {
-  sitekey: string;
-  pageurl: string;
-  header_acao?: boolean;
-  pingback?: string;
-  proxy?: string;
-  proxytype?: string;
-  invisible?: 0 | 1;
-  data?: string;
-  userAgent?: string;
-  soft_id?: number;
-  domain?: string;
-}
-
 export interface paramsFunCaptcha {
   publickey: string;
   pageurl: string;
@@ -471,59 +457,6 @@ export class Solver {
     }
   }
 
-  /**
-   * ### Solves a hCaptcha
-   *
-   * [Read more about other hCaptcha parameters](https://solvecaptcha.com/solvecaptcha-api#solving_hcaptcha).
-   *
-   * @param {{sitekey, pageurl, data, userAgent, invisible, pingback, proxy, proxytype, domain}} params Object
-   * @param {string} params.sitekey The hcaptcha site key. Value of `k` or `data-sitekey` parameter you found on page.
-   * @param {string} params.pageurl The URL the captcha appears on.
-   * @param {string} params.data Custom `data` that is used in some implementations of hCaptcha, mostly with `invisible=1`. In most cases you see it as `rqdata` inside network requests. IMPORTANT: you MUST provide `userAgent` if you submit captcha with `data` paramater. The value should match the User-Agent you use when interacting with the target website.
-   * @param {string} params.userAgent Your userAgent that will be passed to our worker and used to solve the captcha. Required for hCaptcha with `data` parameter.
-   * @param {number} params.invisible Use `1` for invisible version of hcaptcha. Currently it is a very rare case.
-   * @param {string} params.pingback URL for pingback (callback) response that will be sent when captcha is solved. URL should be registered on the server. More info [here](https://solvecaptcha.com/solvecaptcha-api#pingback).
-   * @param {string} params.proxy Format: `login:password@123.123.123.123:3128` You can find more info about proxies [here](https://solvecaptcha.com/solvecaptcha-api#proxies).
-   * @param {string} params.proxytype Type of your proxy: `HTTP`, `HTTPS`, `SOCKS4`, `SOCKS5`.
-   * @param {string} params.domain Domain used to load the captcha: `hcaptcha.com` or `js.hcaptcha.com`
-   *
-   * @returns {Promise<CaptchaAnswer>} The result from the solve
-   * @throws APIError
-   * @example
-   * solver.hcaptcha({
-   *   pageurl: "https://solvecaptcha.com/demo/hcaptcha",
-   *   sitekey: "b76cd927-d266-4cfb-a328-3b03ae07ded6"
-   * .then((res) => {
-   *     console.log(res);
-   * })
-   * .catch((err) => {
-   *     console.log(err);
-   * })
-   */
-  public async hcaptcha(params: paramsHCaptcha): Promise<CaptchaAnswer> {
-    checkCaptchaParams(params, "hcaptcha");
-    const payload = {
-      ...params,
-      method: "hcaptcha",
-      ...this.defaultPayload,
-    };
-
-    const response = await fetch(this.in + utils.objectToURI(payload));
-    const result = await response.text();
-
-    let data;
-    try {
-      data = JSON.parse(result);
-    } catch {
-      throw new APIError(result);
-    }
-
-    if (data.status == 1) {
-      return this.pollResponse(data.request);
-    } else {
-      throw new APIError(data.request);
-    }
-  }
 
   /**
    * ### Solves a GeeTest Captcha.
@@ -1018,7 +951,7 @@ export class Solver {
    * @returns {Promise<CaptchaAnswer>} The result from the solve
    *
    * @example
-   *  const imageBase64 = fs.readFileSync("./tests/media/hCaptchaImage.jpg", "base64")
+   *  const imageBase64 = fs.readFileSync("./tests/media/captchaImage.jpg", "base64")
    *
    *  solver.coordinates({
    *      body: imageBase64,
@@ -1426,7 +1359,7 @@ export class Solver {
   /**
    * ### Grid method
    *
-   * The method can be used to bypass tasks where a grid is applied to an image and you need to click on grid tiles, like reCAPTCHA or hCaptcha images.
+   * The method can be used to bypass tasks where a grid is applied to an image and you need to click on grid tiles, like reCAPTCHA images.
    *
    * @param {{ body, textinstructions, imginstructions, rows, cols, minClicks, maxClicks, imgType, previousId, canSkip, lang, pingback}} params Parameters Grid Method as an object.
    * @param {string} params.body `Base64`- encoded captcha image.
@@ -1436,7 +1369,7 @@ export class Solver {
    * @param {number} params.cols Number of columns in grid captcdha.
    * @param {number} params.minClicks The minimum number of tiles that must be selected. Can't be more than `rows` * `cols`.
    * @param {number} params.maxClicks The maximum number of tiles that can be selected on the image.
-   * @param {string} params.imgType The image will be recognized using Computer Vision. Supported value options: `recaptcha`, `hcaptcha`, `funcaptcha`, `funcaptcha_compare`. [More info here](https://solvecaptcha.com/solvecaptcha-api#grid).
+   * @param {string} params.imgType The image will be recognized using Computer Vision. Supported value options: `recaptcha`, `funcaptcha`, `funcaptcha_compare`. [More info here](https://solvecaptcha.com/solvecaptcha-api#grid).
    * @param {string} params.previousId Id of your previous request with the same captcha challenge.
    * @param {number} params.canSkip Set the value to `1` only if it's possible that there's no images matching to the instruction. We'll provide a button "No matching images" to worker and you will receive `No_matching_images` as answer.
    * @param {string} params.lang Language code. [See the list of supported languages](https://solvecaptcha.com/solvecaptcha-api#language).

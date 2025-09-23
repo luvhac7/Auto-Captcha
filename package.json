@@ -16,7 +16,6 @@
   "types": "dist/index.d.ts",
   "keywords": [
     "solvecaptcha",
-    "hcaptcha",
     "reCAPTCHA",
     "FunCaptcha",
     "Cloudflare Turnstile",

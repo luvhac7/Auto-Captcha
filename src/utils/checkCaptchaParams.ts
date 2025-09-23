@@ -1,11 +1,10 @@
 // Captcha methods for which parameter checking is available
-const supportedMethods = ["userrecaptcha", "hcaptcha", "geetest", "geetest_v4","yandex","funcaptcha","lemin","amazon_waf",
+const supportedMethods = ["userrecaptcha", "geetest", "geetest_v4","yandex","funcaptcha","lemin","amazon_waf",
 "turnstile", "base64", "capy","datadome", "cybersiara", "mt_captcha", "bounding_box", 'friendly_captcha', 'grid',
  'textcaptcha', 'canvas', 'rotatecaptcha', 'keycaptcha', 'cutcaptcha', 'tencent', 'atb_captcha', 'audio']
 
 // Names of required fields that must be contained in the parameters captcha
 const recaptchaRequiredFields =   ['pageurl','googlekey']
-const hcaptchaRequiredFields =    ['pageurl','sitekey']
 const geetestRequiredFields =     ['pageurl','gt','challenge']
 const geetestV4RequiredFields =   ['pageurl','captcha_id']
 const yandexSmartRequiredFields = ['pageurl','sitekey']
@@ -43,9 +42,6 @@ const getRequiredFildsArr = (method: string):Array<string> => {
   switch(method){
     case "userrecaptcha":
       requiredFieldsArr = recaptchaRequiredFields
-      break;
-    case "hcaptcha":
-      requiredFieldsArr = hcaptchaRequiredFields
       break;
     case "geetest":
       requiredFieldsArr = geetestRequiredFields

@@ -11,7 +11,6 @@ export interface ServerCaptchaResult {
 
 export interface ServerEvents {
     "recaptcha": (captcha: ServerCaptchaResult) => void;
-    "hcaptcha": (captcha: ServerCaptchaResult) => void;
 }
 
 export interface Server {

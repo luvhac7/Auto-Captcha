@@ -7,9 +7,9 @@
 <a href="https://github.com/solvercaptcha/solvecaptcha-java"><img src="https://github.com/user-attachments/assets/a3d923f6-4fec-4c07-ac50-e20da6370911" width="50" height="30"></a>
 <a href="https://github.com/solvercaptcha/solvecaptcha-csharp"><img src="https://github.com/user-attachments/assets/f4d449de-780b-49ed-bb0a-b70c82ec4b32" width="38" height="30"></a>
 
-# JavaScript captcha solver (Node.js): Bypass reCAPTCHA, Cloudflare, hCaptcha, GeeTest and more
+# JavaScript captcha solver (Node.js): Bypass reCAPTCHA, Cloudflare, GeeTest and more
 
-Use the [JavaScript captcha solver](https://solvecaptcha.com/captcha-solver/javascript-captcha-solver-bypass) to automatically bypass any captcha - including reCAPTCHA v2, Invisible, v3, Enterprise, hCaptcha, Cloudflare Turnstile, GeeTest sliders, Amazon WAF, FunCaptcha, and both image and text-based challenges.
+Use the [JavaScript captcha solver](https://solvecaptcha.com/captcha-solver/javascript-captcha-solver-bypass) to automatically bypass any captcha - including reCAPTCHA v2, Invisible, v3, Enterprise, Cloudflare Turnstile, GeeTest sliders, Amazon WAF, FunCaptcha, and both image and text-based challenges.
 
 ## ✅ Supported captcha solvers
 To get started quickly, check out the [Captcha Solver API](https://solvecaptcha.com/captcha-solver-api) documentation.
@@ -17,7 +17,6 @@ To get started quickly, check out the [Captcha Solver API](https://solvecaptcha.
 ### Helpful links:
 - [reCAPTCHA v2 solver (Node.js + Puppeteer)](https://solvecaptcha.com/captcha-solver/recaptcha-v2-solver-bypass)
 - [reCAPTCHA v3 solver](https://solvecaptcha.com/captcha-solver/recaptcha-v3-solver-bypass)
-- [hCaptcha solver (Playwright-ready)](https://solvecaptcha.com/captcha-solver/hcaptcha-solver-bypass)
 - [Text & Image captcha solver (Base64 / file input)]()
 - [Cloudflare captcha / Turnstile solver](https://solvecaptcha.com/captcha-solver/cloudflare-captcha-solver-bypass)
 - [Amazon captcha (WAF & login forms)](https://solvecaptcha.com/captcha-solver/amazon-captcha-solver-bypass)
@@ -44,7 +43,7 @@ To get started quickly, check out the [Captcha Solver API](https://solvecaptcha.
 
 Need help integrating with your Node.js app or JS automation tools? [Open an issue](https://github.com/solvercaptcha/solvecaptcha-javascript/issues) or fork this repo to contribute.
 
-- [JavaScript captcha solver (Node.js): Bypass reCAPTCHA, Cloudflare, hCaptcha, GeeTest and more](#javascript-captcha-solver-nodejs-bypass-recaptcha-cloudflare-hcaptcha-geetest-and-more)
+- [JavaScript captcha solver (Node.js): Bypass reCAPTCHA, Cloudflare, GeeTest and more](#javascript-captcha-solver-nodejs-bypass-recaptcha-cloudflare-geetest-and-more)
   - [Installation](#installation)
   - [Configuration](#configuration)
     - [SolveCaptcha instance options](#solvecaptcha-instance-options)
@@ -52,7 +51,6 @@ Need help integrating with your Node.js app or JS automation tools? [Open an iss
     - [Image Captcha](#image-captcha)
     - [reCAPTCHA v2](#recaptcha-v2)
     - [reCAPTCHA v3](#recaptcha-v3)
-    - [hCaptcha](#hcaptcha)
     - [FunCaptcha](#funcaptcha)
     - [GeeTest](#geetest-captcha)
     - [GeeTest V4](#geetest-v4-captcha)
@@ -210,31 +208,6 @@ solver.recaptcha({
 })
 .catch((err) => {
   console.log(err);
-})
-```
-
-### hCaptcha
-
-<sup>[Description of the API method.](https://solvecaptcha.com/solvecaptcha-api#solving_hcaptcha)</sup>
-
-Use this method to solve hCaptcha and retrieve a token that allows you to bypass the verification.
-
-```js
-solver.hcaptcha({
-  pageurl: 'https://portalunico.siscomex.gov.br',
-  sitekey: 'bf8ccfbf-6a05-45f6-982a-7a7964c2f50c',
-  invisible: 0,
-  domain: 'hcaptcha.com',
-  // proxy: {
-  //   type: 'HTTPS',
-  //   uri: 'login:password@IP_address:PORT'
-  // }
-})
-.then((res) => {
-  console.log(res);
-})
-.catch((err) => {
-  console.error(err);
 })
 ```
 
@@ -760,8 +733,8 @@ Examples for solving all supported captcha types can be found in the [examples] 
 
 ## Useful articles
 
-- [Solve and bypass Google reCAPTCHA, hCaptcha, Image CAPTCHA,  Cloudflare Challenge and any captcha in Selenium with captcha solver.](https://solvecaptcha.com/captcha-solver/selenium-captcha-solver-bypass)
-- [Solve and bypass Google reCAPTCHA, hCaptcha, Arkose FunCaptcha, Cloudflare Turnstile, and any captcha in Puppeteer with captcha solver.](https://solvecaptcha.com/captcha-solver/puppeteer-captcha-solver-bypass)
+- [Solve and bypass Google reCAPTCHA, Image CAPTCHA,  Cloudflare Challenge and any captcha in Selenium with captcha solver.](https://solvecaptcha.com/captcha-solver/selenium-captcha-solver-bypass)
+- [Solve and bypass Google reCAPTCHA, Arkose FunCaptcha, Cloudflare Turnstile, and any captcha in Puppeteer with captcha solver.](https://solvecaptcha.com/captcha-solver/puppeteer-captcha-solver-bypass)
 
 ## Get in touch
 
