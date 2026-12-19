@@ -1,6 +1,6 @@
 {
     "templates": {
-        "applicationName": "Solvecaptcha",
+        "applicationName": "auto-captcha",
         "source": {
             "include": [
                 "./dist/"

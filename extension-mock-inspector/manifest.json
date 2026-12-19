@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "auto-captcha Local Mock Inspector",
+  "version": "1.0.0",
+  "description": "Educational popup inspector for the local 127.0.0.1 mock submit-and-poll server. No content scripts, page injection, or external site access.",
+  "permissions": [],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "auto-captcha Mock Inspector"
+  }
+}

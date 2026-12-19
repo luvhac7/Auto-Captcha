@@ -278,22 +278,29 @@ export class Solver {
   public _apikey: string;
   public _pollingFrequency: number;
   public _headerACAO: number;
+  private _inUrl: string;
+  private _resUrl: string;
 
   /**
    * The constructor for the solvecaptcha Solver class.
    *
    * @param {string} apikey The API key to use
    * @param {number} pollingFrequency The frequency to poll for requests
+   * @param {boolean} enableACAO Enable header_acao on requests
+   * @param {{ in?: string; res?: string }} endpoints Optional custom endpoint overrides (e.g. for local mock testing)
    *
    */
   constructor(
     apikey: string,
     pollingFrequency: number = 5000,
-    enableACAO: boolean = true
+    enableACAO: boolean = true,
+    endpoints?: { in?: string; res?: string }
   ) {
     this._apikey = apikey;
     this._pollingFrequency = pollingFrequency;
     this._headerACAO = enableACAO ? 1 : 0;
+    this._inUrl = endpoints?.in ?? provider.in;
+    this._resUrl = endpoints?.res ?? provider.res;
   }
 
   /** The API key this instance is using */
@@ -310,10 +317,10 @@ export class Solver {
   }
 
   private get in() {
-    return provider.in;
+    return this._inUrl;
   }
   private get res() {
-    return provider.res;
+    return this._resUrl;
   }
   private get defaultPayload() {
     return {
@@ -345,15 +352,16 @@ export class Solver {
     );
     const result = await res.text();
 
+    let data;
     try {
-      const data = JSON.parse(result);
-      if (data.status == 1) {
-        return parseFloat(data.request);
-      }
-      throw new APIError(data.request);
+      data = JSON.parse(result);
     } catch {
       throw new APIError(result);
     }
+    if (data.status == 1) {
+      return parseFloat(data.request);
+    }
+    throw new APIError(data.request);
   }
 
   /**

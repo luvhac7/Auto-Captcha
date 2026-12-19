@@ -5,3 +5,4 @@
 
 # Files
 .env
+.DS_Store

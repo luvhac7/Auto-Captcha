@@ -1,21 +1,13 @@
 {
-  "name": "solvecaptcha-javascript",
+  "name": "auto-captcha",
   "version": "1.0.1",
-  "description": "Node.js wrapper for SolveCaptcha.com API. Bypass recaptcha, cloudflare capthca and more.",
+  "description": "Node.js SDK for automated captcha solving (reCAPTCHA, Cloudflare Turnstile, GeeTest, FunCaptcha, and more).",
   "main": "dist/index.js",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/solvercaptcha/solvecaptcha-javascript.git"
-  },
   "license": "MIT",
-  "author": "Solvecaptcha",
-  "bugs": {
-    "url": "hhttps://github.com/solvercaptcha/solvecaptcha-javascript/issues"
-  },
-  "homepage": "https://github.com/solvercaptcha/solvecaptcha-javascript",
+  "author": "luvks",
   "types": "dist/index.d.ts",
   "keywords": [
-    "solvecaptcha",
+    "auto-captcha",
     "reCAPTCHA",
     "FunCaptcha",
     "Cloudflare Turnstile",
@@ -53,7 +45,9 @@
     "compile": "tsc",
     "jsdoc": "jsdoc",
     "docgen": "tsc && yarn jsdoc ./dist -R \"./readme.md\" -P \"./package.json\" -t \"./node_modules/jaguarjs-jsdoc\" -d \"./docs\" -r",
-    "example": "tsc && node ./tests/mtCaptcha.js"
+    "example": "tsc && node ./tests/mtCaptcha.js",
+    "test": "npm run compile && node --test test/sdk.test.js",
+    "mock-server": "node test/mockServer.js"
   },
   "dependencies": {
     "@types/node-fetch": "^2.6.12",

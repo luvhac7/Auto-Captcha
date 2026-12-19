@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>auto-captcha Mock Inspector</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>auto-captcha</h1>
+        <p class="subtitle">Local Mock Protocol Inspector (127.0.0.1 only)</p>
+      </div>
+      <span id="healthBadge" class="badge badge-idle">Unknown</span>
+    </header>
+
+    <div class="notice">
+      Educational sandbox only. No content scripts, no page access, and no real CAPTCHA solving.
+    </div>
+
+    <section class="card">
+      <label for="baseUrl">Mock Server URL (loopback only)</label>
+      <div class="row">
+        <input id="baseUrl" type="text" value="http://127.0.0.1:3456" />
+        <button id="checkHealthBtn" class="btn-secondary">Ping</button>
+      </div>
+
+      <label for="apiKey">Simulated API Key</label>
+      <select id="apiKey">
+        <option value="TEST_VALID_KEY">TEST_VALID_KEY (success flow)</option>
+        <option value="TEST_INVALID_KEY">TEST_INVALID_KEY (ERROR_WRONG_USER_KEY)</option>
+        <option value="TEST_ZERO_BALANCE">TEST_ZERO_BALANCE (ERROR_ZERO_BALANCE)</option>
+        <option value="TEST_UNSOLVABLE">TEST_UNSOLVABLE (ERROR_CAPTCHA_UNSOLVABLE)</option>
+      </select>
+
+      <label for="method">Mock Task Method</label>
+      <select id="method">
+        <option value="userrecaptcha">userrecaptcha (GET /in.php)</option>
+        <option value="base64">base64 (POST /in.php FormData)</option>
+        <option value="turnstile">turnstile (GET /in.php)</option>
+      </select>
+
+      <div class="actions">
+        <button id="balanceBtn" class="btn-secondary">Check Balance</button>
+        <button id="submitBtn" class="btn-primary">Submit &amp; Poll</button>
+        <button id="stopBtn" class="btn-danger" disabled>Stop</button>
+      </div>
+
+      <div class="actions secondary-actions">
+        <button id="reportGoodBtn" class="btn-secondary" disabled>Report Good</button>
+        <button id="reportBadBtn" class="btn-secondary" disabled>Report Bad</button>
+        <button id="clearLogBtn" class="btn-ghost">Clear Log</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="log-header">
+        <h2>Protocol Timeline</h2>
+        <span id="lastTaskId" class="meta">Task ID: —</span>
+      </div>
+      <div id="log" class="log" aria-live="polite"></div>
+    </section>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
