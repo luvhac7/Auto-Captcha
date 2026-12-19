@@ -48,6 +48,104 @@ function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
+function sendHtml(res, statusCode, html) {
+  res.writeHead(statusCode, { "Content-Type": "text/html; charset=utf-8" });
+  res.end(html);
+}
+
+// Synthetic local-only demo page for educational Selenium testing.
+// Calls only relative /in.php and /res.php endpoints on 127.0.0.1.
+const DEMO_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>auto-captcha Local Mock Demo</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 520px; margin: 40px auto; padding: 0 16px; }
+      .notice { background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px 12px; border-radius: 6px; margin-bottom: 16px; }
+      button, select { padding: 8px 12px; margin-right: 8px; }
+      pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <h1>auto-captcha Local Mock Demo</h1>
+    <div class="notice">Localhost-only mock sandbox (127.0.0.1). No external requests or real CAPTCHAs.</div>
+    <p>
+      <label for="apiKey">Simulated API Key: </label>
+      <select id="apiKey">
+        <option value="TEST_VALID_KEY">TEST_VALID_KEY</option>
+        <option value="TEST_INVALID_KEY">TEST_INVALID_KEY</option>
+        <option value="TEST_ZERO_BALANCE">TEST_ZERO_BALANCE</option>
+        <option value="TEST_UNSOLVABLE">TEST_UNSOLVABLE</option>
+      </select>
+    </p>
+    <p>
+      <button id="balanceBtn" type="button">Check Balance</button>
+      <button id="submitBtn" type="button">Run Mock Async Flow</button>
+    </p>
+    <pre>Status:  <span id="status">Idle</span>
+Balance: <span id="balance">—</span>
+Task ID: <span id="taskId">—</span>
+Result:  <span id="result">—</span>
+Error:   <span id="error">—</span></pre>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const resetOutput = () => {
+        $("error").textContent = "—";
+        $("result").textContent = "—";
+        $("taskId").textContent = "—";
+      };
+      $("balanceBtn").addEventListener("click", async () => {
+        $("error").textContent = "—";
+        $("status").textContent = "Checking balance...";
+        const key = $("apiKey").value;
+        const res = await fetch("/res.php?key=" + encodeURIComponent(key) + "&json=1&action=getbalance");
+        const data = await res.json();
+        if (data.status === 1) {
+          $("balance").textContent = parseFloat(data.request).toFixed(2);
+          $("status").textContent = "Balance OK";
+        } else {
+          $("balance").textContent = "—";
+          $("error").textContent = data.request;
+          $("status").textContent = "Error";
+        }
+      });
+      $("submitBtn").addEventListener("click", async () => {
+        resetOutput();
+        $("status").textContent = "Submitting...";
+        const key = $("apiKey").value;
+        const sub = await fetch("/in.php?key=" + encodeURIComponent(key) + "&json=1&method=demo");
+        const subData = await sub.json();
+        if (subData.status !== 1) {
+          $("error").textContent = subData.request;
+          $("status").textContent = "Error";
+          return;
+        }
+        const id = subData.request;
+        $("taskId").textContent = id;
+        $("status").textContent = "Polling...";
+        for (let i = 0; i < 10; i += 1) {
+          await new Promise((r) => setTimeout(r, 80));
+          const poll = await fetch("/res.php?key=" + encodeURIComponent(key) + "&json=1&action=get&id=" + encodeURIComponent(id));
+          const pollData = await poll.json();
+          if (pollData.status === 1) {
+            $("result").textContent = pollData.request;
+            $("status").textContent = "Resolved";
+            return;
+          }
+          if (pollData.request !== "CAPCHA_NOT_READY") {
+            $("error").textContent = pollData.request;
+            $("status").textContent = "Error";
+            return;
+          }
+        }
+        $("error").textContent = "TIMEOUT";
+        $("status").textContent = "Error";
+      });
+    </script>
+  </body>
+</html>`;
+
 /**
  * Creates a strictly local (127.0.0.1) mock server that simulates the
  * submit-and-poll protocol (in.php / res.php) for unit/integration testing
@@ -86,6 +184,10 @@ function createMockServer(options = {}) {
 
       if (verbose) {
         console.log(`[mock] ${req.method} ${parsedUrl.pathname}`, params);
+      }
+
+      if (parsedUrl.pathname === "/demo") {
+        return sendHtml(res, 200, DEMO_HTML);
       }
 
       if (parsedUrl.pathname === "/health") {
