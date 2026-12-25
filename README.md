@@ -1,129 +1,114 @@
 # auto-captcha
 
-A TypeScript / Node.js SDK for working with submit-and-poll captcha-solving APIs (`in.php` / `res.php`), complete with a local mock server, automated test suite, and a localhost-only Manifest V3 protocol inspector for development and education.
+A TypeScript / Node.js SDK implementing an asynchronous **submit-and-poll API workflow** (`in.php` / `res.php`) with parameter normalization, local validation, structured error handling, an offline loopback mock server, automated tests, and a localhost-only Manifest V3 protocol inspector.
 
----
+## AWS Architecture
 
-## What the Project Does
+![auto-captcha AWS Architecture](docs/images/aws-architecture.svg)
 
-`auto-captcha` wraps the asynchronous two-step captcha-solving API workflow into a typed `Solver` class:
+See [docs/aws-architecture.md](docs/aws-architecture.md) for the full component reference, async workflow details, and AWS-to-SDK mapping.
 
-1. Normalizes SDK parameter names into the API's expected field names.
-2. Validates the method name and required parameters locally before sending a request.
-3. Submits tasks to the `in.php` endpoint (via query string `GET` or `multipart/form-data` `POST`).
-4. Polls the `res.php` endpoint until the task completes or returns an error.
-5. Maps API error strings into structured `APIError` instances with numeric codes and readable messages.
+### Architecture Flow
 
-It also ships with:
-- A **local mock server** (`test/mockServer.js`) bound strictly to `127.0.0.1` for offline testing.
-- An **automated test suite** (`test/sdk.test.js`) powered by Node's built-in test runner.
-- A **localhost-only Chrome MV3 popup inspector** (`extension-mock-inspector/`) for visualizing the mock submit-and-poll lifecycle (no content scripts, no webpage access, no external network calls).
+| Step | Flow | Description |
+| --- | --- | --- |
+| **1** | Consumer App → SDK Entry & Config | Instantiates `Solver(apiKey, pollingFrequency, enableACAO, endpoints)` from `src/index.ts` with provider defaults (`constants.ts`, `providers.ts`). |
+| **2** | SDK Entry & Config → API Gateway | Resolves default or overridden `in.php` / `res.php` endpoints and prepares request headers (`softId`, `header_acao`). |
+| **3** | Consumer App → API Gateway | Sends task submission (`GET`/`POST /in.php`) and status polling (`GET /res.php`) requests via `src/utils/fetch.ts`. |
+| **4** | API Gateway → AWS Lambda | Normalizes camelCase fields (`renameParams.ts`) and validates method names and required parameters (`checkCaptchaParams.ts`). |
+| **5** | AWS Lambda → Amazon SQS | Models asynchronous task queueing for pending jobs before result retrieval. |
+| **6** | AWS Lambda → Amazon DynamoDB | Tracks task identifier, processing status, and returned payload `{ data, id }`. |
+| **7** | API Gateway → AWS Step Functions | Models the `pollingFrequency` retry loop (`res.php`) continuing on `CAPCHA_NOT_READY` until completion or error. |
+| **8** | Mock Inspector → Polling / Mock Server | Visualizes the submit-and-poll lifecycle against the loopback mock server (`127.0.0.1:3456`). |
+| **9** | Validation & Queue → CloudWatch | Records operational logs and translates provider error strings into structured `APIError` objects (`code`, `message`). |
+| **10** | AWS IAM → Validation & Queue | Models scoped access policies and endpoint override controls. |
 
----
+### AWS Reference to Repository Mapping
 
-## Why the Project Is Useful
+| AWS Reference Service | Repository Equivalent |
+| --- | --- |
+| AWS Secrets Manager | Constructor `apiKey` parameter / environment config |
+| Solver Entry | `src/index.ts`, `src/structs/solvecaptcha.ts` |
+| Amazon API Gateway | Provider endpoints (`/in.php`, `/res.php`) or `test/mockServer.js` |
+| AWS Lambda (Validation) | `src/utils/renameParams.ts`, `src/utils/checkCaptchaParams.ts`, `src/utils/generic.ts` |
+| Amazon SQS | Asynchronous task submission queue modeled by the API |
+| Amazon DynamoDB | Task state & results returned by `res.php` |
+| AWS Step Functions | Polling loop in `Solver` (`pollingFrequency` ms) |
+| Amazon CloudWatch | `src/structs/solvecaptchaError.ts` (`APIError`) & mock server request logs |
+| AWS IAM | Optional `endpoints` override & scoped credential handling |
 
-- **Fail-fast local validation**: Missing required fields and unsupported methods throw before making any network call.
-- **Consistent parameter translation**: Friendly camelCase inputs (e.g., `cols`, `rows`, `userId`, `apiKey`, `appId`) are automatically mapped to API field names.
-- **Structured error handling**: `APIError` converts raw API error strings into consistent `code` and `message` properties.
-- **Testable by design**: `Solver` accepts an optional `endpoints` override so unit and integration tests can run completely offline against `127.0.0.1` without hitting live services.
-- **TypeScript types included**: Compiles to CommonJS with `.d.ts` declarations and declaration maps in `dist/`.
+## Features
 
----
+- **Fail-fast local validation** — Unsupported methods and missing required fields throw before issuing a network request.
+- **Parameter translation** — Maps friendly camelCase inputs (`cols`, `rows`, `userId`, `apiKey`, `appId`) to expected API field names.
+- **Structured error handling** — `APIError` converts raw error responses into consistent numeric `code` and readable `message` fields.
+- **Offline testability** — Optional `endpoints` override allows full unit and integration testing against `127.0.0.1` without external traffic.
+- **TypeScript declarations** — Compiles strict CommonJS output with `.d.ts` definitions and declaration maps in `dist/`.
 
-## Architecture
-
-```mermaid
-flowchart LR
-    App["Consumer App (Node.js / TS)"] --> Entry["src/index.ts\n(Solver, APIError)"]
-    Entry --> Solver["Solver Class\nsrc/structs/solvecaptcha.ts"]
-
-    subgraph Pipeline["Request & Validation Pipeline"]
-        Rename["renameParams.ts\ncamelCase → API names"]
-        Check["checkCaptchaParams.ts\nmethod & required fields"]
-        Generic["generic.ts\ntoFormData / objectToURI / sleep"]
-    end
-
-    Solver --> Rename --> Check --> Generic
-    Config["constants.ts + providers.ts\n(default URLs & softId)"] --> Solver
-    Generic --> API["API Endpoint\n(POST/GET in.php → poll res.php)"]
-    API -->|"status = 1"| Answer["CaptchaAnswer { data, id }"]
-    API -->|"CAPCHA_NOT_READY"| Solver
-    API -->|"error string"| Err["APIError\nsrc/structs/solvecaptchaError.ts"]
-    Answer --> App
-    Err --> App
-```
-
-### Project Structure
+## Project Structure
 
 ```text
-.
+Auto-Captcha/
+├── docs/
+│   ├── aws-architecture.md             # AWS reference architecture documentation
+│   └── images/
+│       ├── aws-architecture.svg        # Vector AWS architecture diagram
+│       └── aws-architecture.png        # High-resolution 2× PNG diagram
 ├── src/
 │   ├── index.ts                        # Public exports: Solver, APIError
 │   ├── structs/
-│   │   ├── solvecaptcha.ts             # Main Solver class and TypeScript param interfaces
-│   │   ├── solvecaptchaError.ts        # APIError class mapping API codes to messages
-│   │   ├── solvecaptchaServer.ts       # WIP HTTP pingback server (not exported)
+│   │   ├── solvecaptcha.ts             # Main Solver class and param interfaces
+│   │   ├── solvecaptchaError.ts        # APIError class (code + message mapping)
+│   │   ├── solvecaptchaServer.ts       # Unexported HTTP pingback server draft
 │   │   ├── constants/constants.ts      # Default provider URLs and softId
 │   │   └── providers/providers.ts      # Provider lookup helper
 │   └── utils/
-│       ├── renameParams.ts             # Translates SDK field names to API names
-│       ├── checkCaptchaParams.ts       # Validates method and required parameters
+│       ├── renameParams.ts             # SDK field name translation
+│       ├── checkCaptchaParams.ts       # Method and required-field validation
 │       ├── generic.ts                  # toFormData, objectToURI, castBool, sleep
 │       └── fetch.ts                    # Environment-aware fetch helper
 ├── test/
-│   ├── mockServer.js                   # Local 127.0.0.1 mock server for in.php / res.php
+│   ├── mockServer.js                   # Local 127.0.0.1:3456 mock server
 │   └── sdk.test.js                     # Unit & integration tests (node:test)
-├── extension-mock-inspector/           # Loopback-only MV3 popup inspector for mock testing
+├── extension-mock-inspector/           # Loopback-only Chrome MV3 popup inspector
 │   ├── manifest.json
 │   ├── popup.html
 │   ├── popup.css
 │   ├── popup.js
 │   └── README.md
-├── examples/                           # Standalone usage examples and sample media
-├── jsdoc.json                          # JSDoc configuration
-├── tsconfig.json                       # TypeScript compiler config (ES2019, CommonJS, strict)
-└── package.json                        # Scripts and dependencies
+├── examples/                           # Standalone usage examples
+├── jsdoc.json
+├── package.json
+└── tsconfig.json
 ```
-
----
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (v18+ recommended for `node --test` and built-in `fetch`)
-- npm or yarn
+- **Node.js v18+** (recommended for `node --test` and built-in `fetch`)
+- **npm** or **yarn**
 
-### Installation & Build
+### Install & Compile
 
 ```bash
+git clone https://github.com/luvhac7/Auto-Captcha.git
+cd Auto-Captcha
 npm install
 npm run compile
 ```
 
-### Quick Start
+### Offline Testing & Local Mock Server
 
-```js
-const { Solver, APIError } = require("./dist");
+```bash
+# Compile TypeScript and run unit + mock-server integration tests
+npm test
 
-const solver = new Solver("<YOUR_API_KEY>", 5000, true);
-
-async function main() {
-  try {
-    const balance = await solver.balance();
-    console.log("Balance:", balance);
-  } catch (err) {
-    if (err instanceof APIError) {
-      console.error(`APIError (${err.code}): ${err.message}`);
-    } else {
-      console.error(err);
-    }
-  }
-}
-
-main();
+# Run the standalone loopback mock server on http://127.0.0.1:3456
+npm run mock-server
 ```
+
+To inspect the mock submit-and-poll protocol visually in Chrome, load `extension-mock-inspector/` as an unpacked extension at `chrome://extensions` while `npm run mock-server` is running. See [extension-mock-inspector/README.md](extension-mock-inspector/README.md).
 
 ### Constructor Signature
 
@@ -136,47 +121,18 @@ new Solver(apiKey, pollingFrequency = 5000, enableACAO = true, endpoints?)
 | `apiKey` | `string` | — | API key used for requests. |
 | `pollingFrequency` | `number` | `5000` | Delay in ms between `/res.php` poll requests. |
 | `enableACAO` | `boolean` | `true` | Sets `header_acao` (`1` or `0`) on requests. |
-| `endpoints` | `{ in?: string; res?: string }` | Provider defaults | Optional endpoint overrides (useful for local mock testing). |
-
-### Running Tests & Local Mock Server
-
-```bash
-# Compile TypeScript and run all unit and mock-server integration tests
-npm test
-
-# Start the local mock server standalone on http://127.0.0.1:3456
-npm run mock-server
-```
-
-To inspect the mock protocol visually in Chrome, load `extension-mock-inspector/` as an unpacked extension at `chrome://extensions` while `npm run mock-server` is running. See [extension-mock-inspector/README.md](extension-mock-inspector/README.md) for details.
-
-### Supported `Solver` Methods
-
-- **Utility**: `balance()`, `goodReport(id)`, `badReport(id)`
-- **Task methods**: `recaptcha`, `geetest`, `geetestV4`, `yandexSmart`, `imageCaptcha`, `funCaptcha`, `lemin`, `amazonWaf`, `cloudflareTurnstile`, `coordinates`, `capyPuzzle`, `dataDome`, `cyberSiARA`, `mtCaptcha`, `cutCaptcha`, `friendlyCaptcha`, `boundingBox`, `grid`, `text`, `canvas`, `rotate`, `keyCaptcha`, `tencent`, `atbCaptcha`, `audio`
+| `endpoints` | `{ in?: string; res?: string }` | Provider defaults | Optional endpoint overrides for local mock testing. |
 
 ### Scripts
 
 | Command | Description |
 | --- | --- |
 | `npm run compile` | Compile TypeScript from `src/` into `dist/`. |
-| `npm test` | Compile and execute `test/sdk.test.js` via `node --test`. |
+| `npm test` | Compile and run `test/sdk.test.js` via `node --test`. |
 | `npm run mock-server` | Start the local mock server at `http://127.0.0.1:3456`. |
 | `npm run docgen` | Compile and generate JSDoc documentation in `docs/`. |
 
----
+## Contributing & License
 
-## Where to Get Help
-
-- **Local debugging**: Run `npm run mock-server` to print incoming request methods, paths, and renamed payloads, and run `npm test` to verify SDK behavior offline.
-- **Examples**: Browse the `examples/` directory for sample parameter payloads for each supported method.
-- **Inspector guide**: Check [extension-mock-inspector/README.md](extension-mock-inspector/README.md) for Chrome extension setup and troubleshooting.
-- **Bugs & questions**: Open an issue in your repository or review [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes.
-
----
-
-## Maintainers & Contributing
-
-- **Maintainer**: `luvks` (see [package.json](package.json))
-- **Contributions**: Pull requests and bug reports are welcome — please read [CONTRIBUTING.md](CONTRIBUTING.md) and follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-- **License**: Released under the MIT License. See [LICENSE](LICENSE) for full terms and copyright notice.
+- Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- Released under the MIT License — see [LICENSE](LICENSE).
